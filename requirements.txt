@@ -1,0 +1,12 @@
+# Host-side dependencies for the RepoReuse harness -- what runs OUTSIDE the
+# evaluated environment. The per-repository environments install their own
+# pinned stack (see evalkit/images/gen_install.py and SETUP.md).
+#
+# evalkit itself runs on python >= 3.9; mini-swe-agent (the reference harness,
+# and the no-API `oracle` self-check) requires >= 3.10 -- server-setup.sh picks
+# a new enough interpreter automatically and skips that line on older hosts.
+pyyaml>=6
+pydantic>=2
+pytest>=7
+huggingface_hub>=0.23
+mini-swe-agent>=2,<3

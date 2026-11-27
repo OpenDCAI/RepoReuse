@@ -1,0 +1,37 @@
+# Credentials
+.env.local
+
+# The task package. Every round ships a gold/ solution and a hidden test.py:
+# those ARE the oracle, so committing them here would put the answers into the
+# next generation of training data. Fetch it instead:
+#   python -m evalkit.hub download --repo-id risemds03/RepoReuse
+/data/
+*.zip
+
+# Working directories, all at the repository root. These are anchored with a
+# leading slash on purpose: an unanchored `local/` would also match the
+# `evalkit/local/` source package.
+#
+#   runs/   per-run artefacts: solutions, trajectories, read events, results
+#   cache/  dependency trees and extracted checkouts
+#   local/  local backend: checkouts, conda envs, pristine snapshots, locks
+#   logs/   build and run logs
+/runs/
+/cache/
+/local/
+/logs/
+logs_*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+/build/
+/dist/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

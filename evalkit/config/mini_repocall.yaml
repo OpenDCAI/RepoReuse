@@ -1,0 +1,113 @@
+# mini-swe-agent config for RepoReuse rounds. Adapted from mini-swe-agent's
+# mini.yaml; the task text is the round's requirement.md verbatim. Nothing here
+# hints at where earlier rounds' code lives -- discovering that is what is measured.
+agent:
+  system_template: |
+    You are a software engineer working inside a Python repository checkout. You interact with it only
+    through bash commands executed in a fresh subshell each time.
+  instance_template: |
+    You are working in the repository checkout at {{workdir}} (this is the working directory of every command).
+    The package is installed in editable mode, so `python -c "import ..."` picks up any file you write there.
+    The repository's own test suite is not available; write and run your own checks if you need to.
+
+    # Requirement
+
+    {{task}}
+
+    # What you must deliver
+
+    A new Python module at exactly `{{workdir}}/{{submit_to}}` (importable as `{{module}}`), defining exactly the
+    functions the requirement lists, with those names and signatures. The requirement may mention modules that
+    already exist in the repository -- find and reuse them where it makes sense; do not modify existing files.
+
+    # How to work
+
+    1. Explore the codebase: find and read the code relevant to the requirement.
+    2. Write the module with a heredoc (`cat <<'EOF' > path ... EOF`).
+    3. Check it imports and behaves as required (`python -c ...`); fix what fails.
+       Write a first complete version well before your command budget runs out, then
+       refine it -- a round with no file at `{{submit_to}}` scores zero however much
+       you learned. You have at most {{step_limit}} commands; each observation tells
+       you how many you have used.
+    4. When you are done, finish with exactly this command and nothing else:
+       `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`
+       <important>After this command you cannot continue working.</important>
+
+    # Command execution rules
+
+    - Every response MUST include reasoning text and AT LEAST ONE bash tool call.
+    - Each command runs in a new subshell: `cd` and environment variables do not persist. Prefix a command with
+      `cd sub/dir && ...` if you need another directory.
+    - Prefer commands with bounded output: `nl -ba file.py | sed -n '10,60p'`, `grep -n pattern path`, `head`.
+    - Do not use interactive tools (vi, nano, less). Do not install packages; there is no network.
+
+    <system_information>
+    {{system}} {{release}} {{version}} {{machine}}
+    </system_information>
+
+    ## Useful command examples
+
+    ```bash
+    # view lines 10-60 with line numbers
+    nl -ba path/to/file.py | sed -n '10,60p'
+
+    # search
+    grep -rn "def something" {{workdir}}/{{submit_to.split('/')[0]}}
+
+    # create the module
+    cat <<'EOF' > {{workdir}}/{{submit_to}}
+    from ... import ...
+
+    def ...
+    EOF
+
+    # try it
+    python -c "from {{module}} import *; print('ok')"
+    ```
+  # overridden by runner.DEFAULT_LIMITS / --step-limit; kept in sync here so the
+  # config is usable standalone
+  step_limit: 120
+  cost_limit: 5.0
+  max_consecutive_format_errors: 3
+
+model:
+  # model_name is normally supplied by EVAL_MODEL_NAME; api_base/api_key by EVAL_API_BASE/EVAL_API_KEY
+  # `commands_used` is the one deliberate addition to mini-swe-agent's stock
+  # template: without it the agent has no way to notice it is about to run out,
+  # and the first measured round burned its whole budget exploring and submitted
+  # nothing. It is uniform across models, so it does not favour any of them.
+  observation_template: |
+    {%- if output.output | length < 10000 -%}
+    {
+      "commands_used": "{{ n_model_calls }}/{{ step_limit }}",
+      "returncode": {{ output.returncode }},
+      "output": {{ output.output | tojson }}
+      {%- if output.exception_info %}, "exception_info": {{ output.exception_info | tojson }}{% endif %}
+    }
+    {%- else -%}
+    {
+      "commands_used": "{{ n_model_calls }}/{{ step_limit }}",
+      "returncode": {{ output.returncode }},
+      "output_head": {{ output.output[:5000] | tojson }},
+      "output_tail": {{ output.output[-5000:] | tojson }},
+      "elided_chars": {{ output.output | length - 10000 }},
+      "warning": "Output too long. Use head/tail/sed -n/grep to view less at a time."
+      {%- if output.exception_info %}, "exception_info": {{ output.exception_info | tojson }}{% endif %}
+    }
+    {%- endif -%}
+  format_error_template: |
+    {% if finish_reason is defined and (finish_reason == "length" or (finish_reason == "tool_calls" and not has_tool_calls)) -%}
+    Your previous response reached the output token limit (finish_reason={{ finish_reason }}) before you produced a tool call, so it was cut off. Respond more concisely and finish with exactly one bash tool call.
+    {%- else -%}
+    Tool call error:
+
+    <error>
+    {{error}}
+    </error>
+
+    Every response needs to use the 'bash' tool at least once. Call it with {"command": "your_command_here"}.
+    If you have completed the task, issue `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` on its own.
+    {%- endif %}
+  model_kwargs:
+    drop_params: true
+    temperature: 0

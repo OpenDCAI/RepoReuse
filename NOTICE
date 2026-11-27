@@ -1,0 +1,54 @@
+RepoReuse
+Copyright 2026 The RepoReuse Authors
+
+This product includes software developed as part of the paper
+"Do Coding Agents Reuse Existing Code or Reinvent the Wheel?"
+(arXiv:2609.35357).
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+-------------------------------------------------------------------------------
+Third-party components
+-------------------------------------------------------------------------------
+
+evalkit/config/mini_repocall.yaml is adapted from mini-swe-agent's `mini.yaml`
+(https://github.com/SWE-agent/mini-swe-agent), MIT License. The prompt body is
+rewritten for multi-turn rounds; the observation and format-error templates
+retain its structure.
+
+The per-repository environment recipes carried in the task package's
+setup/repos.json follow the pin tables and install branching published by
+SWE-bench (https://github.com/princeton-nlp/SWE-bench), MIT License.
+evalkit/images/gen_install.py ports its requirements-expansion logic.
+
+-------------------------------------------------------------------------------
+Evaluated repositories
+-------------------------------------------------------------------------------
+
+The repositories the benchmark evaluates against are NOT redistributed in this
+project. The harness clones each one from its own upstream at a pinned commit,
+and each remains subject to its own license and copyright, which accompany it in
+that checkout:
+
+    astropy         https://github.com/astropy/astropy
+    dask            https://github.com/dask/dask
+    django          https://github.com/django/django
+    matplotlib      https://github.com/matplotlib/matplotlib
+    networkx        https://github.com/networkx/networkx
+    pint            https://github.com/hgrecco/pint
+    pvlib           https://github.com/pvlib/pvlib-python
+    pydicom         https://github.com/pydicom/pydicom
+    scikit-learn    https://github.com/scikit-learn/scikit-learn
+    seaborn         https://github.com/mwaskom/seaborn
+    sphinx          https://github.com/sphinx-doc/sphinx
+    sqlfluff        https://github.com/sqlfluff/sqlfluff
+    sqlglot         https://github.com/tobymao/sqlglot
+    sympy           https://github.com/sympy/sympy
+    xarray          https://github.com/pydata/xarray
+
+Refer to each project for its license terms. No part of this project grants any
+rights in those works.
